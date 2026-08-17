@@ -10,9 +10,14 @@ import {
   FilterDropdown,
   FilterButton,
   Autocomplete,
+  AutocompleteMultiselect,
   Tooltip,
   Checkbox,
   InputAddon,
+  Modal,
+  Picker,
+  PickerGroup,
+  Toggle,
 } from '@rdc-npm/rdc-ui-v4'
 import {
   IconZap,
@@ -483,11 +488,16 @@ function soldPromotionFilterValue(promotion: SoldPromotion): string {
 
 const SOLD_SEARCH_ITEMS = SOLD_ROWS.map(r => `${r.addressLine1}, ${r.cityStateZip}`)
 
+// The Sold tab only has 4 columns against the For sale tab's 7, so matching
+// each column's width 1:1 would leave the table hundreds of pixels narrower
+// than the card around it. These widths are widened instead of reused, so the
+// Sold table's overall width lines up with the For sale table's rather than
+// visibly shrinking when the tab is switched.
 const SOLD_COL_WIDTHS = {
-  property: '275px',
-  agent: '143px',
-  soldDate: '143px',
-  promotion: '200px',
+  property: '420px',
+  agent: '255px',
+  soldDate: '255px',
+  promotion: '295px',
 }
 
 // Column widths are exact Figma frame measurements (node 6408:58198's Table
@@ -562,9 +572,9 @@ function SortableHeaderLabel({
   )
 }
 
-function InfoTooltipIcon({ body }: { body: string }) {
+function InfoTooltipIcon({ header, body }: { header?: string; body: string }) {
   return (
-    <Tooltip body={body}>
+    <Tooltip header={header} body={body}>
       <button
         type="button"
         aria-label="More information"
@@ -664,7 +674,10 @@ function PromotionStatusCell({ row, onPromote }: { row: ListingRow; onPromote: (
           <span className={css({ textStyle: 'bodySm', color: 'text.alternate' })}>
             Action needed
           </span>
-          <InfoTooltipIcon body="This listing is missing information needed before it can be promoted." />
+          <InfoTooltipIcon
+            header="Completeness too low"
+            body="This listing is unavailable to promote because the completeness is below 75%."
+          />
         </div>
       )
     case 'promote':
@@ -699,15 +712,28 @@ function PromotionStatusCell({ row, onPromote }: { row: ListingRow; onPromote: (
       return (
         <div className={hstack({ gap: '100', alignItems: 'center' })}>
           <span className={css({ textStyle: 'bodySm', color: 'text.alternate' })}>Unavailable</span>
-          <InfoTooltipIcon body="Spotlight promotion isn't available for this listing." />
+          <InfoTooltipIcon
+            header="Property not in active status"
+            body="You can't promote this listing because it is no longer for sale, pending, or contingent."
+          />
         </div>
       )
-    case 'promotedAddMedia':
+    case 'promotedAddMedia': {
+      // No explicit "days ago" is seeded for this variant — the row's own
+      // list-date age is the same anchor `insightsAdapter.ts` uses as this
+      // listing's promotion start, so the table and the Insights tab agree.
+      const daysAgo = liveDaysAgo(row.daysAgo)
       return (
-        <span className={css({ textStyle: 'bodySm', fontWeight: 'bold', color: 'text.base' })}>
-          Promoted
-        </span>
+        <div className={vstack({ alignItems: 'flex-start', gap: '100' })}>
+          <span className={css({ textStyle: 'bodySm', fontWeight: 'bold', color: 'text.base' })}>
+            Promoted
+          </span>
+          <span className={css({ textStyle: 'caption', color: 'text.alternate' })}>
+            {daysAgo === 0 ? 'Today' : `${daysAgo} days ago`}
+          </span>
+        </div>
       )
+    }
   }
 }
 
@@ -873,47 +899,169 @@ function PromotionStatusFilter({
 }
 
 // ─── Filters panel ────────────────────────────────────────────────────────────
+// Figma "RealPro Dashboard - Production file", node 4801:114850 — a 747px
+// right-side drawer, not the small popover this button used to open. Its
+// Code Connect snippets point at `@moveinc/rdc-ui-pro` (not installed in this
+// project) and v3 `@rdc-npm/rdc-ui` (`ModalHeader`/`ModalFooter`/
+// `FormHelperText`) — reconciled here to the equivalents this project's
+// installed `@rdc-npm/rdc-ui-v4` already ships: `Modal` with
+// `layout="drawer"` for the panel itself, `AutocompleteMultiselect` for the
+// Agents/Office chip inputs, `PickerGroup`/`Picker` for Property type, and
+// `Toggle` for Duplicate listings.
 
-const FILTER_OPTIONS = ['New construction', 'Price reduced', 'Open house', 'Virtual tour']
+const ALL_AGENTS = Array.from(new Set([...ROWS, ...SOLD_ROWS].map(row => row.agent))).sort()
+// No dedicated "office" field exists in the mock data — Figma's own example
+// ("Pawleys Island, SC") doesn't match this project's Austin/Dallas listings
+// either, so offices are derived from the cities that already appear in
+// `cityStateZip` rather than inventing an unrelated location.
+const ALL_OFFICES = Array.from(
+  new Set([...ROWS, ...SOLD_ROWS].map(row => row.cityStateZip.split(',').slice(0, 2).join(',').trim())),
+).sort()
 
-function FiltersDropdown({
-  checked,
-  onChange,
+const PROPERTY_TYPES = ['All', 'House', 'Condo', 'Townhome', 'Multi family', 'Mobile', 'Farm', 'Land'] as const
+
+// `AutocompleteMultiselect`'s dropdown panel reads its stacking z-index from
+// `PortalTargetContext`, which is meant to lift it above an ancestor `<Modal>`
+// automatically — but inside this drawer it still resolves to a z-index below
+// the Modal's own (1050 > the panel's 1000), rendering the suggestion list
+// behind the drawer and making it invisible/unclickable. Forcing it higher via
+// `dropdownPanelProps.className` (the component's own escape hatch) works
+// around it without touching the shared floating-ui positioning styles.
+const AUTOCOMPLETE_PANEL_ABOVE_DRAWER = css({ zIndex: 'popover' })
+
+export interface FiltersState {
+  agents: string[]
+  offices: string[]
+  propertyType: (typeof PROPERTY_TYPES)[number]
+  duplicatesOnly: boolean
+}
+
+export const EMPTY_FILTERS: FiltersState = {
+  agents: [],
+  offices: [],
+  propertyType: 'All',
+  duplicatesOnly: false,
+}
+
+function filtersActive(filters: FiltersState): boolean {
+  return filterCount(filters) > 0
+}
+
+function filterCount(filters: FiltersState): number {
+  return (
+    filters.agents.length +
+    filters.offices.length +
+    (filters.propertyType !== 'All' ? 1 : 0) +
+    (filters.duplicatesOnly ? 1 : 0)
+  )
+}
+
+function FiltersDrawer({
+  open,
+  onClose,
+  filters,
+  onApply,
+  resultCount,
 }: {
-  checked: string[]
-  onChange: (checked: string[]) => void
+  open: boolean
+  onClose: () => void
+  filters: FiltersState
+  onApply: (next: FiltersState) => void
+  /** Result count for the *draft* selection below, live as it's edited. */
+  resultCount: (draft: FiltersState) => number
 }) {
-  const [show, setShow] = useState(false)
+  // A local draft, applied only on "Show results" — editing Agents shouldn't
+  // filter the table live behind the drawer, and Cancel/close-without-saving
+  // should discard in-progress picks rather than leaving them half-applied.
+  const [draft, setDraft] = useState<FiltersState>(filters)
 
-  const toggle = (label: string) =>
-    onChange(checked.includes(label) ? checked.filter(l => l !== label) : [...checked, label])
+  useEffect(() => {
+    if (open) setDraft(filters)
+  }, [open, filters])
+
+  const count = resultCount(draft)
 
   return (
-    <FilterDropdown
-      show={show}
-      onButtonClick={() => setShow(o => !o)}
-      onDoneButtonClick={() => setShow(false)}
-      onOutsideClick={() => setShow(false)}
-    >
-      <FilterDropdown.Toggle
-        size="sm"
-        startIcon={<IconFilter size={2} />}
-        endIcon={<></>}
-        aria-label={`Filters${checked.length > 0 ? ` (${checked.length})` : ''} filter`}
-      >
-        Filters{checked.length > 0 ? ` (${checked.length})` : ''}
-      </FilterDropdown.Toggle>
-      <FilterDropdown.Menu width={320}>
-        <FilterMenuHeader title="Filters" onDone={() => setShow(false)} />
-        <div className={vstack({ alignItems: 'flex-start', gap: '400', p: '500' })}>
-          {FILTER_OPTIONS.map(label => (
-            <Checkbox key={label} checked={checked.includes(label)} onChange={() => toggle(label)}>
-              {label}
-            </Checkbox>
-          ))}
+    <Modal open={open} onClose={onClose} layout="drawer" drawerPosition="right" width="747px">
+      <Modal.Header title="Filters" />
+      <Modal.Body>
+        <div className={vstack({ alignItems: 'stretch', gap: '700' })}>
+          <div className={vstack({ alignItems: 'stretch', gap: '300' })}>
+            <h3 className={css({ textStyle: 'headingSm', color: 'text.base' })}>Agents</h3>
+            <AutocompleteMultiselect
+              items={ALL_AGENTS}
+              selectedValues={draft.agents}
+              onSelectedValuesChange={values => setDraft(d => ({ ...d, agents: values }))}
+              label="Agent search"
+              dropdownPanelProps={{ className: AUTOCOMPLETE_PANEL_ABOVE_DRAWER }}
+            />
+          </div>
+
+          <div className={vstack({ alignItems: 'stretch', gap: '300' })}>
+            <h3 className={css({ textStyle: 'headingSm', color: 'text.base' })}>Office</h3>
+            <AutocompleteMultiselect
+              items={ALL_OFFICES}
+              selectedValues={draft.offices}
+              onSelectedValuesChange={values => setDraft(d => ({ ...d, offices: values }))}
+              label="Office search"
+              dropdownPanelProps={{ className: AUTOCOMPLETE_PANEL_ABOVE_DRAWER }}
+            />
+          </div>
+
+          <div className={vstack({ alignItems: 'stretch', gap: '300' })}>
+            <h3 className={css({ textStyle: 'headingSm', color: 'text.base' })}>Property type</h3>
+            <PickerGroup layout="inline">
+              {PROPERTY_TYPES.map(type => (
+                <Picker
+                  key={type}
+                  id={`property-type-${type}`}
+                  name="property-type"
+                  type="radio"
+                  labelText={type}
+                  checked={draft.propertyType === type}
+                  onChange={() => setDraft(d => ({ ...d, propertyType: type }))}
+                />
+              ))}
+            </PickerGroup>
+          </div>
+
+          <div className={hstack({ justifyContent: 'space-between', alignItems: 'center', gap: '400' })}>
+            <span className={hstack({ gap: '200', alignItems: 'center' })}>
+              <span className={css({ textStyle: 'bodyMd', fontWeight: 'medium', color: 'text.base' })}>
+                Show duplicate listings
+              </span>
+              <Tooltip body="Listings whose address matches another listing in your account.">
+                <IconInfoSm size={2} />
+              </Tooltip>
+            </span>
+            <Toggle
+              checked={draft.duplicatesOnly}
+              onChange={(_e, checked) => setDraft(d => ({ ...d, duplicatesOnly: checked }))}
+            />
+          </div>
         </div>
-      </FilterDropdown.Menu>
-    </FilterDropdown>
+      </Modal.Body>
+      <Modal.Footer>
+        <div className={hstack({ justifyContent: 'space-between', alignItems: 'center', width: '100%' })}>
+          <Link
+            onClick={() => setDraft(EMPTY_FILTERS)}
+            size="inline"
+            className={css({ textStyle: 'bodySm', fontWeight: 'medium' })}
+          >
+            Reset filters
+          </Link>
+          <Button
+            styleType="Primary"
+            onClick={() => {
+              onApply(draft)
+              onClose()
+            }}
+          >
+            Show {count} result{count === 1 ? '' : 's'}
+          </Button>
+        </div>
+      </Modal.Footer>
+    </Modal>
   )
 }
 
@@ -933,7 +1081,8 @@ export default function ListingsScreen({
 }) {
   const [tab, setTab] = useState<TabValue>('for-sale')
   const [promotionStatuses, setPromotionStatuses] = useState<string[]>([])
-  const [selectedFilters, setSelectedFilters] = useState<string[]>([])
+  const [filters, setFilters] = useState<FiltersState>(EMPTY_FILTERS)
+  const [filtersDrawerOpen, setFiltersDrawerOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const tableWrapperRef = useRef<HTMLDivElement>(null)
 
@@ -967,27 +1116,53 @@ export default function ListingsScreen({
 
   const isSold = tab === 'sold'
 
-  const visibleRows =
+  const applyFilters = <T extends { agent: string; cityStateZip: string; addressLine1: string }>(
+    rows: T[],
+    f: FiltersState,
+  ): T[] => {
+    let result = rows
+    if (f.agents.length > 0) result = result.filter(row => f.agents.includes(row.agent))
+    if (f.offices.length > 0) {
+      result = result.filter(row => f.offices.includes(row.cityStateZip.split(',').slice(0, 2).join(',').trim()))
+    }
+    // The mock data models every listing as a single-family house — there's no
+    // condo/townhome/etc. to genuinely match, so any other Property type
+    // filter truthfully returns no results rather than faking a match.
+    if (f.propertyType !== 'All' && f.propertyType !== 'House') result = []
+    if (f.duplicatesOnly) {
+      const allAddresses = [...ROWS, ...SOLD_ROWS].map(row => row.addressLine1)
+      const duplicated = new Set(
+        allAddresses.filter((address, index) => allAddresses.indexOf(address) !== index),
+      )
+      result = result.filter(row => duplicated.has(row.addressLine1))
+    }
+    return result
+  }
+
+  const promotionFilteredRows =
     promotionStatuses.length === 0
       ? ROWS
       : ROWS.filter(row => promotionStatuses.includes(promotionFilterValue(effectivePromotion(row))))
 
-  const visibleSoldRows =
+  const promotionFilteredSoldRows =
     promotionStatuses.length === 0
       ? SOLD_ROWS
       : SOLD_ROWS.filter(row => promotionStatuses.includes(soldPromotionFilterValue(row.promotion)))
 
+  const visibleRows = applyFilters(promotionFilteredRows, filters)
+  const visibleSoldRows = applyFilters(promotionFilteredSoldRows, filters)
+
   const handleTabChange = (nextTab: TabValue) => {
     setTab(nextTab)
     setPromotionStatuses([])
-    setSelectedFilters([])
+    setFilters(EMPTY_FILTERS)
   }
 
-  const hasActiveFilters = promotionStatuses.length > 0 || selectedFilters.length > 0
+  const hasActiveFilters = promotionStatuses.length > 0 || filtersActive(filters)
 
   const resetAllFilters = () => {
     setPromotionStatuses([])
-    setSelectedFilters([])
+    setFilters(EMPTY_FILTERS)
   }
 
   return (
@@ -1083,7 +1258,14 @@ export default function ListingsScreen({
                 onChange={setPromotionStatuses}
                 options={isSold ? SOLD_PROMOTION_STATUS_OPTIONS : PROMOTION_STATUS_OPTIONS}
               />
-              <FiltersDropdown checked={selectedFilters} onChange={setSelectedFilters} />
+              <FilterButton
+                size="sm"
+                startIcon={<IconFilter size={2} />}
+                onClick={() => setFiltersDrawerOpen(true)}
+                aria-label={`Filters${filterCount(filters) > 0 ? ` (${filterCount(filters)})` : ''} filter`}
+              >
+                Filters{filterCount(filters) > 0 ? ` (${filterCount(filters)})` : ''}
+              </FilterButton>
             </div>
             {hasActiveFilters && (
               <Link
@@ -1095,6 +1277,18 @@ export default function ListingsScreen({
               </Link>
             )}
           </div>
+
+          <FiltersDrawer
+            open={filtersDrawerOpen}
+            onClose={() => setFiltersDrawerOpen(false)}
+            filters={filters}
+            onApply={setFilters}
+            resultCount={draft =>
+              isSold
+                ? applyFilters(promotionFilteredSoldRows, draft).length
+                : applyFilters(promotionFilteredRows, draft).length
+            }
+          />
 
           {/* Data table */}
           <div ref={tableWrapperRef}>

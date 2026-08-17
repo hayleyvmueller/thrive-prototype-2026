@@ -9,11 +9,12 @@
 // only exported nine distinct photos for ten rows) — but two active listings
 // showing the same photo reads as a data bug in a working prototype, so this
 // map doesn't repeat a photo across two different addresses. `northwest-way`
-// is the one exception: a real stock photo (Unsplash, free to use under the
-// Unsplash License — no attribution required), pulled in because Figma had
-// nothing distinct to offer this row. Rows still without an entry fall back
-// to the neutral house-glyph placeholder (see `Thumbnail` in
-// ListingsScreen.tsx) rather than borrowing someone else's photo.
+// and the five `sold-*` photos are the exception: real stock photos
+// (Unsplash, free to use under the Unsplash License — no attribution
+// required), pulled in because Figma had nothing distinct to offer these
+// rows. Rows still without an entry fall back to the neutral house-glyph
+// placeholder (see `Thumbnail` in ListingsScreen.tsx) rather than borrowing
+// someone else's photo.
 
 import mapleDrive from './assets/listings/maple-drive.jpg'
 import broadwayLn from './assets/listings/broadway-ln.jpg'
@@ -24,6 +25,11 @@ import mockingbirdLn from './assets/listings/mockingbird-ln.jpg'
 import elmStreet from './assets/listings/elm-street.jpg'
 import mapleAve from './assets/listings/maple-ave.jpg'
 import northwestWay from './assets/listings/northwest-way.jpg'
+import soldWillowbend from './assets/listings/sold-willowbend.jpg'
+import soldRiverside from './assets/listings/sold-riverside.jpg'
+import soldMeadowlark from './assets/listings/sold-meadowlark.jpg'
+import soldCopperfield from './assets/listings/sold-copperfield.jpg'
+import soldHawthorne from './assets/listings/sold-hawthorne.jpg'
 
 const IMAGE_BY_ROW: Record<string, string> = {
   'row-1': mapleDrive,
@@ -37,13 +43,11 @@ const IMAGE_BY_ROW: Record<string, string> = {
   'row-9': mapleAve,
   // row-10 (789 Cedar Ridge Court) is new to this build — no Figma photo
   // exists for it, so it falls back to the placeholder too.
-  //
-  // The Sold tab's five rows used to reuse row-1..row-5's addresses (as the
-  // same properties, later sold) and borrowed their photos on that basis.
-  // They're now distinct addresses (see `SOLD_ROWS`), so reusing a For-sale
-  // row's photo would just create a new instance of the exact bug this file
-  // exists to avoid — two different addresses, one photo. All five sold rows
-  // fall back to the placeholder until they have photos of their own.
+  'sold-1': soldWillowbend, // 212 Willowbend Drive
+  'sold-2': soldRiverside, // 845 Riverside Terrace
+  'sold-3': soldMeadowlark, // 310 Meadowlark Lane
+  'sold-4': soldCopperfield, // 1502 Copperfield Circle
+  'sold-5': soldHawthorne, // 67 Hawthorne Place
 }
 
 /** The listing's photo, or undefined when we have no imagery for that row. */
