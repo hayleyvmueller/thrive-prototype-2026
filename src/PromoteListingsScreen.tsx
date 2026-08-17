@@ -364,6 +364,7 @@ export function PromoteListingsScreen({ onCancel, onLaunch }: PromoteListingsScr
                 <SortableHeader label="List date" sortKey="listDate" sort={sort} onSort={handleSort} />
               </Table.Cell>
               <Table.Cell className={css({ minWidth: '150px' })}>Completeness</Table.Cell>
+              <Table.Cell className={css({ minWidth: '190px' })}>Search appearances</Table.Cell>
               <Table.Cell
                 className={css({ minWidth: '190px' })}
                 sortDirection={sort?.key === 'views' ? sort.direction : false}
@@ -419,6 +420,10 @@ export function PromoteListingsScreen({ onCancel, onLaunch }: PromoteListingsScr
 
                   <Table.Cell>
                     <CompletenessCell row={row} />
+                  </Table.Cell>
+
+                  <Table.Cell>
+                    <MetricCell value={row.searchAppearances} trend={row.trend} />
                   </Table.Cell>
 
                   <Table.Cell>

@@ -52,10 +52,31 @@ const MARKER_LABEL = 'Promotion started'
 
 // Bucketed rather than a fixed lookup, so a "Since promoted" window of any
 // length still picks a sensible tick-thinning stride, not just the three presets.
-function labelStrideFor(days: number): number {
-  if (days <= 7) return 1
-  if (days <= 30) return 5
-  return 10
+// How many x-axis labels to show, not a stride — bucketed rather than a fixed
+// lookup so a "Since promoted" or "Promotion window" span of any length still
+// gets a sensible number of labels, not just the three presets.
+function labelCountFor(days: number): number {
+  if (days <= 7) return days
+  return 7
+}
+
+/**
+ * Which label indices to actually show, evenly spaced across the full range
+ * including both endpoints — not a fixed stride from day 0 with the last day
+ * forced on separately. The forced-last-label version left an odd short gap
+ * right before the end whenever `(length - 1)` wasn't a multiple of the
+ * stride (e.g. a 13-day "Promotion window": stride 5 landed on 0, 5, 10, then
+ * jumped straight to the forced 12 — a 2-day gap next to three 5-day ones).
+ * This instead picks `count` positions by evenly dividing the index range,
+ * so the visible gaps are as uniform as integer rounding allows.
+ */
+function evenlySpacedIndices(length: number, count: number): Set<number> {
+  if (length <= count) return new Set(Array.from({ length }, (_, i) => i))
+  const indices = new Set<number>()
+  for (let i = 0; i < count; i += 1) {
+    indices.add(Math.round((i * (length - 1)) / (count - 1)))
+  }
+  return indices
 }
 
 const PROMOTION_START_CAPTION = 'Promotion start'
@@ -227,8 +248,10 @@ export function EngagementChart({ listing, timeframe, metric, onMetricChange }: 
     return { labels: series.labels, datasets }
   }, [series])
 
-  const options: ChartOptions<'line'> = useMemo(
-    () => ({
+  const options: ChartOptions<'line'> = useMemo(() => {
+    const visibleLabelIndices = evenlySpacedIndices(series.labels.length, labelCountFor(timeframe))
+
+    return {
       // Reserves the row the promotionStartCaption plugin draws into, below
       // the x-axis tick labels.
       layout: { padding: { bottom: series.promotionStartIndex !== null ? 26 : 0 } },
@@ -263,23 +286,26 @@ export function EngagementChart({ listing, timeframe, metric, onMetricChange }: 
               weight: ctx.index === series.promotionStartIndex ? 'bold' : 'normal',
             }),
             callback(_value, index) {
-              const stride = labelStrideFor(timeframe)
-              const isLast = index === series.labels.length - 1
-              if (index % stride === 0 || isLast) return series.labels[index]
-              return null
+              return visibleLabelIndices.has(index) ? series.labels[index] : null
             },
           },
         },
         y: {
           beginAtZero: true,
+          // Without this, the y-axis max is fit tightly to the highest data
+          // point — including the dashed promotion marker, which is drawn
+          // exactly at that max — so whenever the max happened to land on a
+          // "nice" tick value, the line/marker rendered flush against the
+          // plot's top edge with no headroom, reading as clipped. 10% grace
+          // guarantees visible space above the peak regardless of the data.
+          grace: '10%',
           grid: { color: GRID_COLOR },
           border: { display: false },
           ticks: { color: AXIS_TEXT_COLOR, padding: 8 },
         },
       },
-    }),
-    [metricLabel, timeframe, series.labels, series.promotionStartIndex],
-  )
+    }
+  }, [metricLabel, timeframe, series.labels, series.promotionStartIndex])
 
   return (
     <div className={vstack({ alignItems: 'stretch', gap: '400' })}>

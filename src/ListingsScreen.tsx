@@ -88,10 +88,11 @@ export const ROWS: ListingRow[] = [
     listDate: '02/02/25',
     daysAgo: 3,
     promotion: { kind: 'actionNeeded' },
-    searchAppearances: 1243,
-    views: 421,
-    trend: { percent: 28, direction: 'up' },
-    viewsTrend: { percent: 19, direction: 'up' },
+    // Not promoted — kept well below the promoted tier (row-5/row-8/row-9).
+    searchAppearances: 480,
+    views: 150,
+    trend: { percent: 6, direction: 'up' },
+    viewsTrend: { percent: 4, direction: 'up' },
     showsCompleteness: true,
   },
   {
@@ -103,10 +104,11 @@ export const ROWS: ListingRow[] = [
     listDate: '01/08/25',
     daysAgo: 6,
     promotion: { kind: 'actionNeeded' },
-    searchAppearances: 892,
-    views: 214,
-    trend: { percent: 14, direction: 'down' },
-    viewsTrend: { percent: 22, direction: 'down' },
+    // Not promoted — kept well below the promoted tier.
+    searchAppearances: 340,
+    views: 95,
+    trend: { percent: 18, direction: 'down' },
+    viewsTrend: { percent: 26, direction: 'down' },
     showsCompleteness: true,
   },
   {
@@ -118,13 +120,12 @@ export const ROWS: ListingRow[] = [
     listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'promote' },
-    // Not promoted — kept below the promoted tier (row-5/row-8/row-9) so the
-    // table itself makes the case for promoting: this listing is doing
-    // decently, but nowhere near what an actively promoted one gets.
-    searchAppearances: 640,
-    views: 230,
-    trend: { percent: 12, direction: 'up' },
-    viewsTrend: { percent: 9, direction: 'up' },
+    // Not promoted — kept well below the promoted tier (row-5/row-8/row-9) so
+    // the table itself makes the case for promoting.
+    searchAppearances: 260,
+    views: 85,
+    trend: { percent: 3, direction: 'up' },
+    viewsTrend: { percent: 2, direction: 'up' },
     showsCompleteness: true,
   },
   {
@@ -136,10 +137,11 @@ export const ROWS: ListingRow[] = [
     listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'actionNeeded' },
-    searchAppearances: 467,
-    views: 190,
-    trend: { percent: 32, direction: 'up' },
-    viewsTrend: { percent: 26, direction: 'up' },
+    // Not promoted — kept well below the promoted tier.
+    searchAppearances: 190,
+    views: 70,
+    trend: { percent: 4, direction: 'up' },
+    viewsTrend: { percent: 3, direction: 'up' },
     showsCompleteness: true,
   },
   {
@@ -168,11 +170,11 @@ export const ROWS: ListingRow[] = [
     listDate: '01/18/25',
     daysAgo: 17,
     promotion: { kind: 'unavailable' },
-    // Not promoted (and can't be) — kept below the promoted tier.
-    searchAppearances: 710,
-    views: 260,
-    trend: { percent: 9, direction: 'up' },
-    viewsTrend: { percent: 7, direction: 'down' },
+    // Not promoted (and can't be) — kept well below the promoted tier.
+    searchAppearances: 270,
+    views: 95,
+    trend: { percent: 2, direction: 'up' },
+    viewsTrend: { percent: 12, direction: 'down' },
     showsCompleteness: false,
   },
   {
@@ -184,11 +186,11 @@ export const ROWS: ListingRow[] = [
     listDate: '01/16/25',
     daysAgo: 19,
     promotion: { kind: 'actionNeeded' },
-    // Not promoted — kept below the promoted tier.
-    searchAppearances: 520,
-    views: 165,
-    trend: { percent: 6, direction: 'down' },
-    viewsTrend: { percent: 11, direction: 'down' },
+    // Not promoted — kept well below the promoted tier.
+    searchAppearances: 210,
+    views: 60,
+    trend: { percent: 13, direction: 'down' },
+    viewsTrend: { percent: 17, direction: 'down' },
     showsCompleteness: true,
   },
   {
@@ -222,26 +224,24 @@ export const ROWS: ListingRow[] = [
     viewsTrend: { percent: 47, direction: 'up' },
     showsCompleteness: true,
   },
-  // Row 10 — padding row. The Figma file only captured 9 distinct rows; reusing
-  // row 3's address/agent per FIGMA_SPEC.md note, but with its own completeness
-  // and performance numbers (see ListingDetailScreen.tsx's DETAILS_BY_ROW —
-  // it used to sit at 0% complete with these same high numbers, which read as
-  // a contradiction: a listing with almost nothing filled in shouldn't be
-  // outperforming actively promoted listings).
+  // Row 10 — padding row. The Figma file only captured 9 distinct rows, and
+  // this one originally reused row 3's address verbatim per FIGMA_SPEC.md's
+  // note — two "active" listings at the same address in the same table read
+  // as a data bug, so it now has its own address instead.
   {
     id: 'row-10',
-    addressLine1: '12345 Sunnyhill Way',
-    cityStateZip: 'Austin, TX 78730',
-    price: '$1,595,000',
+    addressLine1: '789 Cedar Ridge Court',
+    cityStateZip: 'Austin, TX 78731',
+    price: '$1,650,000',
     agent: 'William LaClare',
     listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'promote' },
-    // Not promoted — kept below the promoted tier.
-    searchAppearances: 380,
-    views: 140,
-    trend: { percent: 6, direction: 'up' },
-    viewsTrend: { percent: 4, direction: 'up' },
+    // Not promoted — kept well below the promoted tier.
+    searchAppearances: 150,
+    views: 55,
+    trend: { percent: 1, direction: 'up' },
+    viewsTrend: { percent: 1, direction: 'up' },
     showsCompleteness: true,
   },
 ]
@@ -282,6 +282,14 @@ export function effectivePromotion(row: ListingRow): PromotionStatus {
   const sessionStartIso = promotedStartIsoFor(row.id)
   if (sessionStartIso) {
     return { kind: 'promoted', daysAgo: daysBetween(sessionStartIso, today()) }
+  }
+  // A seeded (not session-) promotion's "N days ago" is just as static as the
+  // list date's — same fix, same reason: it was authored relative to the
+  // engine's original anchor day, so it needs the same live clock offset or
+  // fast-forwarding leaves it stuck while the Insights chart it's supposed to
+  // agree with keeps moving.
+  if (row.promotion.kind === 'promoted') {
+    return { kind: 'promoted', daysAgo: liveDaysAgo(row.promotion.daysAgo) }
   }
   // Off-market listings have no completeness score to threshold against.
   if (row.promotion.kind !== 'actionNeeded' || !row.showsCompleteness) {

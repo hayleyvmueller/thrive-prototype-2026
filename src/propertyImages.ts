@@ -4,8 +4,12 @@
 // src/assets/listings/. Downsized to 640px wide — the largest slot that renders
 // them is the detail page's 234×156 CardMedia, so 640 covers it at 2x.
 //
-// Figma reuses the Maple Drive photo on the Northwest Way row, and only supplies
-// nine rows; row-10 reuses Sunnyhill's photo the same way.
+// Figma's own table reuses the Maple Drive photo on the Northwest Way row (it
+// only exported nine distinct photos for ten rows) — but two active listings
+// showing the same photo reads as a data bug in a working prototype, so this
+// map no longer repeats a photo across two different addresses. Rows without
+// an entry fall back to the neutral house-glyph placeholder (see `Thumbnail`
+// in ListingsScreen.tsx) rather than borrowing someone else's photo.
 
 import mapleDrive from './assets/listings/maple-drive.jpg'
 import broadwayLn from './assets/listings/broadway-ln.jpg'
@@ -21,18 +25,23 @@ const IMAGE_BY_ROW: Record<string, string> = {
   'row-2': broadwayLn,
   'row-3': sunnyhillWay,
   'row-4': oakAvenue,
-  'row-5': mapleDrive,
+  // row-5 (1001 Northwest Way) has no photo of its own — Figma's mock reused
+  // Maple Drive's, which this build won't do. Falls back to the placeholder
+  // until a ninth real photo is available (see propertyImages.ts's note to
+  // the design).
   'row-6': sawtelleBlvd,
   'row-7': mockingbirdLn,
   'row-8': elmStreet,
   'row-9': mapleAve,
-  'row-10': sunnyhillWay,
-  // The Sold tab lists the same first five properties, so they share the photos.
+  // row-10 (789 Cedar Ridge Court) is new to this build — no Figma photo
+  // exists for it, so it falls back to the placeholder too.
+  // The Sold tab lists the same first five properties, so they share the
+  // photos — sold-5 is the same physical listing as row-5 (1001 Northwest
+  // Way), so it falls back to the placeholder for the same reason.
   'sold-1': mapleDrive,
   'sold-2': broadwayLn,
   'sold-3': sunnyhillWay,
   'sold-4': oakAvenue,
-  'sold-5': mapleDrive,
 }
 
 /** The listing's photo, or undefined when we have no imagery for that row. */

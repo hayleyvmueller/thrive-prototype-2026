@@ -275,7 +275,11 @@ const DETAILS_BY_ROW: Record<string, ListingDetail> = {
     daysOnMarket: 17,
     listedDate: 'Jun 30, 2026',
     promotedRange: 'Jul 8 – Present',
-    completedIds: [...MLS_BASELINE, 'photos', 'sqFt', 'description', 'garage', 'garageSpots'],
+    // No 'photos' — this listing has no photo of its own (see
+    // propertyImages.ts: Figma's mock reused Maple Drive's photo here, which
+    // this build won't do), so it shouldn't claim the completeness credit for
+    // having one either.
+    completedIds: [...MLS_BASELINE, 'sqFt', 'description', 'garage', 'garageSpots'],
   },
   'row-6': {
     mlsStatus: 'offMarket',
