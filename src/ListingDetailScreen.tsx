@@ -263,7 +263,9 @@ const DETAILS_BY_ROW: Record<string, ListingDetail> = {
     completedIds: [...MLS_BASELINE, 'photos', 'description'],
   },
   'row-4': {
-    mlsStatus: 'contingent',
+    // Was 'contingent' — most of the eligible-for-promotion rows should read
+    // as ordinary active listings, not ones already under contract.
+    mlsStatus: 'forSale',
     daysOnMarket: 8,
     listedDate: 'Jun 30, 2026',
     completedIds: COMPLETENESS_ITEMS.filter(i => i.id !== 'hoa').map(i => i.id),
@@ -305,11 +307,16 @@ const DETAILS_BY_ROW: Record<string, ListingDetail> = {
     completedIds: COMPLETENESS_ITEMS.filter(i => i.id !== 'stories' && i.id !== 'hoa').map(i => i.id),
   },
   'row-10': {
-    mlsStatus: 'pending',
+    // Was 'pending' — most of the eligible-for-promotion rows should read as
+    // ordinary active listings, not ones already under contract.
+    mlsStatus: 'forSale',
     daysOnMarket: 8,
     listedDate: 'Jun 30, 2026',
-    // Nothing done yet — exercises the empty-Completed state and a 0% bar.
-    completedIds: [],
+    // Was completely empty (0% complete), which read as a contradiction
+    // once paired with real search/view traffic in the table — a listing
+    // with almost nothing filled in shouldn't have meaningful performance
+    // numbers. Still clearly incomplete (35%), just no longer implausible.
+    completedIds: [...MLS_BASELINE, 'description', 'year'],
   },
 
   // ── Sold tab — Figma node 7570:50970 ("Sold + previously promoted" Insights) ──

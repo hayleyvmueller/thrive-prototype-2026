@@ -255,7 +255,7 @@ export default function Shell() {
       {/* ── Main content ── */}
       <div style={{ marginLeft: showPromoteListings ? 0 : SIDEBAR_WIDTH, marginTop: HEADER_HEIGHT }}>
         <main className={css({ px: '700', py: '700', display: 'flex', justifyContent: 'center' })}>
-          {showPromoteListings ? (
+          {showPromoteListings && (
             <PromoteListingsScreen
               onCancel={() => setShowPromoteListings(false)}
               onLaunch={() => {
@@ -263,18 +263,28 @@ export default function Shell() {
                 setMultiToastOpen(true)
               }}
             />
-          ) : selectedListing ? (
-            <ListingDetailScreen
-              listing={selectedListing}
-              onBack={goToListings}
-            />
-          ) : (
+          )}
+          {!showPromoteListings && selectedListing && (
+            <ListingDetailScreen listing={selectedListing} onBack={goToListings} />
+          )}
+          {/*
+            Always mounted, just hidden — rather than swapped out — while a
+            detail page or the promote takeover is showing. Unmounting would
+            reset every piece of local filter state (tab, search, promotion
+            status checkboxes, "Filters" panel, sort) the moment someone drills
+            into a listing, so returning to "All listings" would silently lose
+            whatever they'd set up. `hidden` (not a `display: none` className)
+            also drops it out of the accessibility tree and tab order, so a
+            keyboard or screen-reader user on the detail page can't tab into
+            the invisible table behind it.
+          */}
+          <div hidden={showPromoteListings || !!selectedListing}>
             <ListingsScreen
               onSelectListing={setSelectedListing}
               onSelectSoldListing={setSelectedListing}
               onPromoteListings={() => setShowPromoteListings(true)}
             />
-          )}
+          </div>
         </main>
         <ShellFooter />
       </div>

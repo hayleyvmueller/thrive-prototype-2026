@@ -118,10 +118,13 @@ export const ROWS: ListingRow[] = [
     listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'promote' },
-    searchAppearances: 2105,
-    views: 1988,
-    trend: { percent: 45, direction: 'up' },
-    viewsTrend: { percent: 31, direction: 'up' },
+    // Not promoted — kept below the promoted tier (row-5/row-8/row-9) so the
+    // table itself makes the case for promoting: this listing is doing
+    // decently, but nowhere near what an actively promoted one gets.
+    searchAppearances: 640,
+    views: 230,
+    trend: { percent: 12, direction: 'up' },
+    viewsTrend: { percent: 9, direction: 'up' },
     showsCompleteness: true,
   },
   {
@@ -148,10 +151,12 @@ export const ROWS: ListingRow[] = [
     listDate: '01/18/25',
     daysAgo: 17,
     promotion: { kind: 'promoted', daysAgo: 4 },
-    searchAppearances: 534,
-    views: 261,
-    trend: { percent: 38, direction: 'up' },
-    viewsTrend: { percent: 44, direction: 'up' },
+    // Actively promoted — the whole point of the promoted tier is that it
+    // outperforms every non-promoted row (see row-3/row-6/row-7/row-10).
+    searchAppearances: 2450,
+    views: 1120,
+    trend: { percent: 52, direction: 'up' },
+    viewsTrend: { percent: 58, direction: 'up' },
     showsCompleteness: true,
   },
   {
@@ -163,10 +168,11 @@ export const ROWS: ListingRow[] = [
     listDate: '01/18/25',
     daysAgo: 17,
     promotion: { kind: 'unavailable' },
-    searchAppearances: 1678,
-    views: 402,
-    trend: { percent: 19, direction: 'up' },
-    viewsTrend: { percent: 15, direction: 'down' },
+    // Not promoted (and can't be) — kept below the promoted tier.
+    searchAppearances: 710,
+    views: 260,
+    trend: { percent: 9, direction: 'up' },
+    viewsTrend: { percent: 7, direction: 'down' },
     showsCompleteness: false,
   },
   {
@@ -178,10 +184,11 @@ export const ROWS: ListingRow[] = [
     listDate: '01/16/25',
     daysAgo: 19,
     promotion: { kind: 'actionNeeded' },
-    searchAppearances: 3201,
-    views: 640,
-    trend: { percent: 9, direction: 'down' },
-    viewsTrend: { percent: 18, direction: 'down' },
+    // Not promoted — kept below the promoted tier.
+    searchAppearances: 520,
+    views: 165,
+    trend: { percent: 6, direction: 'down' },
+    viewsTrend: { percent: 11, direction: 'down' },
     showsCompleteness: true,
   },
   {
@@ -193,10 +200,11 @@ export const ROWS: ListingRow[] = [
     listDate: '01/08/25',
     daysAgo: 27,
     promotion: { kind: 'promoted', daysAgo: 8 },
-    searchAppearances: 756,
-    views: 388,
-    trend: { percent: 41, direction: 'up' },
-    viewsTrend: { percent: 61, direction: 'up' },
+    // Actively promoted — see row-5's note.
+    searchAppearances: 3600,
+    views: 1540,
+    trend: { percent: 55, direction: 'up' },
+    viewsTrend: { percent: 68, direction: 'up' },
     showsCompleteness: true,
   },
   {
@@ -215,7 +223,11 @@ export const ROWS: ListingRow[] = [
     showsCompleteness: true,
   },
   // Row 10 — padding row. The Figma file only captured 9 distinct rows; reusing
-  // row 3's data per FIGMA_SPEC.md note.
+  // row 3's address/agent per FIGMA_SPEC.md note, but with its own completeness
+  // and performance numbers (see ListingDetailScreen.tsx's DETAILS_BY_ROW —
+  // it used to sit at 0% complete with these same high numbers, which read as
+  // a contradiction: a listing with almost nothing filled in shouldn't be
+  // outperforming actively promoted listings).
   {
     id: 'row-10',
     addressLine1: '12345 Sunnyhill Way',
@@ -225,10 +237,11 @@ export const ROWS: ListingRow[] = [
     listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'promote' },
-    searchAppearances: 2105,
-    views: 1988,
-    trend: { percent: 45, direction: 'up' },
-    viewsTrend: { percent: 31, direction: 'up' },
+    // Not promoted — kept below the promoted tier.
+    searchAppearances: 380,
+    views: 140,
+    trend: { percent: 6, direction: 'up' },
+    viewsTrend: { percent: 4, direction: 'up' },
     showsCompleteness: true,
   },
 ]
