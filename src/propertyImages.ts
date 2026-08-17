@@ -1,15 +1,19 @@
 // ─── Property photography ──────────────────────────────────────────────────────
-// The actual photos from the Figma file, exported from the design's image fills
-// (node 6408:58198, Property column cells 6408:58257–58265) and committed under
-// src/assets/listings/. Downsized to 640px wide — the largest slot that renders
-// them is the detail page's 234×156 CardMedia, so 640 covers it at 2x.
+// Most of these are the actual photos from the Figma file, exported from the
+// design's image fills (node 6408:58198, Property column cells
+// 6408:58257–58265) and committed under src/assets/listings/. Downsized to
+// 640px wide — the largest slot that renders them is the detail page's
+// 234×156 CardMedia, so 640 covers it at 2x.
 //
 // Figma's own table reuses the Maple Drive photo on the Northwest Way row (it
 // only exported nine distinct photos for ten rows) — but two active listings
 // showing the same photo reads as a data bug in a working prototype, so this
-// map no longer repeats a photo across two different addresses. Rows without
-// an entry fall back to the neutral house-glyph placeholder (see `Thumbnail`
-// in ListingsScreen.tsx) rather than borrowing someone else's photo.
+// map doesn't repeat a photo across two different addresses. `northwest-way`
+// is the one exception: a real stock photo (Unsplash, free to use under the
+// Unsplash License — no attribution required), pulled in because Figma had
+// nothing distinct to offer this row. Rows still without an entry fall back
+// to the neutral house-glyph placeholder (see `Thumbnail` in
+// ListingsScreen.tsx) rather than borrowing someone else's photo.
 
 import mapleDrive from './assets/listings/maple-drive.jpg'
 import broadwayLn from './assets/listings/broadway-ln.jpg'
@@ -19,16 +23,14 @@ import sawtelleBlvd from './assets/listings/sawtelle-blvd.jpg'
 import mockingbirdLn from './assets/listings/mockingbird-ln.jpg'
 import elmStreet from './assets/listings/elm-street.jpg'
 import mapleAve from './assets/listings/maple-ave.jpg'
+import northwestWay from './assets/listings/northwest-way.jpg'
 
 const IMAGE_BY_ROW: Record<string, string> = {
   'row-1': mapleDrive,
   'row-2': broadwayLn,
   'row-3': sunnyhillWay,
   'row-4': oakAvenue,
-  // row-5 (1001 Northwest Way) has no photo of its own — Figma's mock reused
-  // Maple Drive's, which this build won't do. Falls back to the placeholder
-  // until a ninth real photo is available (see propertyImages.ts's note to
-  // the design).
+  'row-5': northwestWay,
   'row-6': sawtelleBlvd,
   'row-7': mockingbirdLn,
   'row-8': elmStreet,
