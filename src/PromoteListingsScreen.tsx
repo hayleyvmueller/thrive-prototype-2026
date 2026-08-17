@@ -31,6 +31,8 @@ import {
   ROWS,
   Thumbnail,
   effectivePromotion,
+  formatRealDate,
+  liveDaysAgo,
   type ListingRow,
 } from './ListingsScreen'
 import {
@@ -410,10 +412,10 @@ export function PromoteListingsScreen({ onCancel, onLaunch }: PromoteListingsScr
                   <Table.Cell>
                     <div className={vstack({ alignItems: 'flex-start', gap: '100' })}>
                       <span className={css({ textStyle: 'bodySm', fontWeight: 'medium', color: 'text.base' })}>
-                        {row.listDate}
+                        {formatRealDate(liveDaysAgo(row.daysAgo))}
                       </span>
                       <span className={css({ textStyle: 'bodySm', color: 'text.alternate' })}>
-                        {row.daysAgo} days ago
+                        {liveDaysAgo(row.daysAgo)} days ago
                       </span>
                     </div>
                   </Table.Cell>

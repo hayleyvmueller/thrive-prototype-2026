@@ -22,6 +22,7 @@ import {
 import { css } from 'styled-system/css'
 import { hstack, vstack } from 'styled-system/patterns'
 import type { ListingRow, SoldRow } from './ListingsScreen'
+import { belowCompletenessBar } from './ListingsScreen'
 import { getPropertyImage } from './propertyImages'
 import { toInsightsListing, toInsightsListingFromSold } from './insightsAdapter'
 import { formatShortDate, getClockOffsetDays } from './insightsSeries'
@@ -933,9 +934,23 @@ export default function ListingDetailScreen({
   // `ListingDetail.soldInsights` for where a sold listing's Insights data
   // actually lives, and src/insightsAdapter.ts for why this branches here
   // rather than in the adapter (avoiding a cycle back into this file).
-  const insightsListing = sold
+  const insightsListingRaw = sold
     ? toInsightsListingFromSold(listing.id, detail.soldInsights!)
     : toInsightsListing(listing)
+  // Same rule as the table's `effectiveMetrics` (src/ListingsScreen.tsx) —
+  // a listing under the completeness bar shows red, falling-behind numbers
+  // here too, not just in the table, and the yellow "falling behind" callout
+  // below is what actually reacts to that (`isUnderperforming` reads these
+  // trend fields directly). An active promotion overrides it: the point of
+  // promoting a listing is that it stops looking like this despite the score.
+  const insightsListing =
+    !sold && !isPromoted && belowCompletenessBar(listing as ListingRow)
+      ? {
+          ...insightsListingRaw,
+          searchAppearancesTrend: -Math.abs(insightsListingRaw.searchAppearancesTrend),
+          viewsTrend: -Math.abs(insightsListingRaw.viewsTrend),
+        }
+      : insightsListingRaw
   const [tab, setTab] = useState('insights')
   const headingRef = useRef<HTMLHeadingElement>(null)
 

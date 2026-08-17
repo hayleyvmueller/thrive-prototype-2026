@@ -61,7 +61,10 @@ export interface ListingRow {
   cityStateZip: string
   price: string
   agent: string
-  listDate: string
+  /** How many days ago this was listed, as of the engine's fixed seed anchor
+   * — display it via `formatRealDate`/`liveDaysAgo`, never directly: a bare
+   * "N days ago" strands the actual calendar date at whatever it was when
+   * this was written, and a bare date goes stale the next real day. */
   daysAgo: number
   promotion: PromotionStatus
   searchAppearances: number
@@ -85,7 +88,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Dallas, TX 75201',
     price: '$2,450,000',
     agent: 'Angelica Garza',
-    listDate: '02/02/25',
     daysAgo: 3,
     promotion: { kind: 'actionNeeded' },
     // Not promoted — kept well below the promoted tier (row-5/row-8/row-9).
@@ -101,7 +103,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$1,200,000',
     agent: 'Sophia Wang',
-    listDate: '01/08/25',
     daysAgo: 6,
     promotion: { kind: 'actionNeeded' },
     // Not promoted — kept well below the promoted tier.
@@ -117,7 +118,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'William LaClare',
-    listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'promote' },
     // Not promoted — kept well below the promoted tier (row-5/row-8/row-9) so
@@ -134,7 +134,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'Jose Carlos Z.',
-    listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'actionNeeded' },
     // Not promoted — kept well below the promoted tier.
@@ -150,7 +149,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$780,000',
     agent: 'Mary MacGregor',
-    listDate: '01/18/25',
     daysAgo: 17,
     promotion: { kind: 'promoted', daysAgo: 4 },
     // Actively promoted — the whole point of the promoted tier is that it
@@ -167,7 +165,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'Beverly Smith',
-    listDate: '01/18/25',
     daysAgo: 17,
     promotion: { kind: 'unavailable' },
     // Not promoted (and can't be) — kept well below the promoted tier.
@@ -183,7 +180,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'Bobby Martinez',
-    listDate: '01/16/25',
     daysAgo: 19,
     promotion: { kind: 'actionNeeded' },
     // Not promoted — kept well below the promoted tier.
@@ -199,7 +195,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'Sophia Wang',
-    listDate: '01/08/25',
     daysAgo: 27,
     promotion: { kind: 'promoted', daysAgo: 8 },
     // Actively promoted — see row-5's note.
@@ -215,7 +210,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'William LaClare',
-    listDate: '01/08/25',
     daysAgo: 27,
     promotion: { kind: 'promotedAddMedia' },
     searchAppearances: 8042,
@@ -234,7 +228,6 @@ export const ROWS: ListingRow[] = [
     cityStateZip: 'Austin, TX 78731',
     price: '$1,650,000',
     agent: 'William LaClare',
-    listDate: '07/17/24',
     daysAgo: 8,
     promotion: { kind: 'promote' },
     // Not promoted — kept well below the promoted tier.
@@ -306,8 +299,47 @@ export function effectivePromotion(row: ListingRow): PromotionStatus {
  * clock moves, a static number would silently fall out of sync with "today"
  * while the Insights tab (which reads `today()` directly) moves correctly.
  */
-function liveDaysAgo(seededDaysAgo: number): number {
+export function liveDaysAgo(seededDaysAgo: number): number {
   return seededDaysAgo + getClockOffsetDays()
+}
+
+/**
+ * "N days ago" as an actual calendar date — the real one, from the browser's
+ * own clock, not the Insights engine's fictional anchor day. A listing dated
+ * "3 days ago" should read as 3 real days before whatever today really is
+ * when someone's looking at the prototype, and read as 4 days ago (with the
+ * date moved accordingly) if they come back tomorrow — a hardcoded date
+ * string can't do that, it just goes stale.
+ *
+ * Takes the *live* days-ago (already through `liveDaysAgo`), not the raw
+ * seed, so fast-forwarding also pushes the displayed date back further —
+ * consistent with every other "N days ago" in the app moving with the clock.
+ */
+export function formatRealDate(liveDaysAgoValue: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() - liveDaysAgoValue)
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  const yy = String(d.getFullYear()).slice(-2)
+  return `${mm}/${dd}/${yy}`
+}
+
+/**
+ * A listing under the 75% completeness bar (or with no score at all) has no
+ * business showing green, growing performance numbers — it hasn't done the
+ * things that drive that performance. Exported so src/ListingDetailScreen.tsx
+ * can apply the identical rule to the Insights tab's numbers without this file
+ * and that one ending up with two rules that can quietly drift apart.
+ */
+export function belowCompletenessBar(row: ListingRow): boolean {
+  if (!row.showsCompleteness) return true
+  return getCompleteness(row.id).percent < ACTION_NEEDED_BELOW
+}
+
+/** Flips a trend to red (down) while keeping its authored magnitude — used
+ * once a row is under the completeness bar and shouldn't show green. */
+function forceDown(trend: Trend): Trend {
+  return { percent: Math.abs(trend.percent), direction: 'down' }
 }
 
 /**
@@ -323,6 +355,22 @@ function liveDaysAgo(seededDaysAgo: number): number {
  */
 function effectiveMetrics(row: ListingRow): { searchAppearances: number; trend: Trend; views: number; viewsTrend: Trend } {
   const startIso = promotedStartIsoFor(row.id)
+  const promotedKind = effectivePromotion(row).kind
+  // Seed-promoted rows (row-5/row-8/row-9) have no `startIso` either — they
+  // were never promoted *this session* — but they're still actively
+  // promoted, so the completeness rule below must not catch them: an already
+  // successful campaign shouldn't retroactively look like it's failing.
+  const isActivelyPromoted = promotedKind === 'promoted' || promotedKind === 'promotedAddMedia'
+
+  if (!isActivelyPromoted && belowCompletenessBar(row)) {
+    return {
+      searchAppearances: row.searchAppearances,
+      trend: forceDown(row.trend),
+      views: row.views,
+      viewsTrend: forceDown(row.viewsTrend),
+    }
+  }
+
   if (!startIso) {
     return { searchAppearances: row.searchAppearances, trend: row.trend, views: row.views, viewsTrend: row.viewsTrend }
   }
@@ -360,64 +408,64 @@ export interface SoldRow {
   cityStateZip: string
   price: string
   agent: string
-  soldDate: string
+  /** See `ListingRow.daysAgo` — same reasoning: display via
+   * `formatRealDate`/`liveDaysAgo`, not as a bare stored date. */
   dateStatus: 'sold' | 'off-market'
   daysAgo: number
   promotion: SoldPromotion
 }
 
+// These used to reuse row-1..row-5's addresses verbatim (as if each one sold
+// later) — but showing the same address as both an active For-sale listing
+// and a Sold one in the same table reads as a data bug, not a story. Each
+// sold row now has its own address, unique across both tabs.
 const SOLD_ROWS: SoldRow[] = [
   {
     id: 'sold-1',
-    addressLine1: '456 Maple Drive',
+    addressLine1: '212 Willowbend Drive',
     cityStateZip: 'Dallas, TX 75201',
     price: '$2,450,000',
     agent: 'Angelica Garza',
-    soldDate: '04/02/25',
     dateStatus: 'sold',
     daysAgo: 3,
     promotion: { kind: 'promoted', days: 41, rangeText: 'Feb 20 - Apr 2' },
   },
   {
     id: 'sold-2',
-    addressLine1: '5678 Broadway Ln',
+    addressLine1: '845 Riverside Terrace',
     cityStateZip: 'Austin, TX 78730',
     price: '$1,200,000',
     agent: 'Sophia Wang',
-    soldDate: '01/18/25',
     dateStatus: 'sold',
     daysAgo: 17,
     promotion: { kind: 'never' },
   },
   {
     id: 'sold-3',
-    addressLine1: '12345 Sunnyhill Way',
+    addressLine1: '310 Meadowlark Lane',
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'William LaClare',
-    soldDate: '03/05/25',
     dateStatus: 'sold',
     daysAgo: 17,
     promotion: { kind: 'promoted', days: 22, rangeText: 'Feb 11 - Mar 5' },
   },
   {
     id: 'sold-4',
-    addressLine1: '456 Oak Avenue',
+    addressLine1: '1502 Copperfield Circle',
     cityStateZip: 'Austin, TX 78730',
     price: '$1,595,000',
     agent: 'Jose Carlos Z.',
-    soldDate: '01/16/25',
     dateStatus: 'off-market',
     daysAgo: 19,
     promotion: { kind: 'never' },
   },
   {
     id: 'sold-5',
-    addressLine1: '1001 Northwest Way',
+    addressLine1: '67 Hawthorne Place',
     cityStateZip: 'Austin, TX 78730',
     price: '$780,000',
     agent: 'Mary MacGregor',
-    soldDate: '01/08/25',
     dateStatus: 'sold',
     daysAgo: 27,
     promotion: { kind: 'never' },
@@ -1111,7 +1159,7 @@ export default function ListingsScreen({
                   <Table.Cell style={{ minWidth: SOLD_COL_WIDTHS.soldDate }}>
                     <div className={vstack({ alignItems: 'flex-start', gap: '100' })}>
                       <span className={css({ textStyle: 'bodySm', fontWeight: 'medium', color: 'text.base' })}>
-                        {row.soldDate}
+                        {formatRealDate(liveDaysAgo(row.daysAgo))}
                       </span>
                       <span className={css({ textStyle: 'bodySm', color: 'text.alternate', whiteSpace: 'nowrap' })}>
                         {row.dateStatus === 'sold' ? 'Sold' : 'Off-market'} {liveDaysAgo(row.daysAgo)} days ago
@@ -1194,7 +1242,7 @@ export default function ListingsScreen({
                   <Table.Cell style={{ minWidth: COL_WIDTHS.listDate }}>
                     <div className={vstack({ alignItems: 'flex-start', gap: '100' })}>
                       <span className={css({ textStyle: 'bodySm', fontWeight: 'medium', color: 'text.base' })}>
-                        {row.listDate}
+                        {formatRealDate(liveDaysAgo(row.daysAgo))}
                       </span>
                       <span className={css({ textStyle: 'bodySm', color: 'text.alternate' })}>
                         {liveDaysAgo(row.daysAgo)} days ago

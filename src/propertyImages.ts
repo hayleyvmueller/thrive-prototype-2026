@@ -35,13 +35,13 @@ const IMAGE_BY_ROW: Record<string, string> = {
   'row-9': mapleAve,
   // row-10 (789 Cedar Ridge Court) is new to this build — no Figma photo
   // exists for it, so it falls back to the placeholder too.
-  // The Sold tab lists the same first five properties, so they share the
-  // photos — sold-5 is the same physical listing as row-5 (1001 Northwest
-  // Way), so it falls back to the placeholder for the same reason.
-  'sold-1': mapleDrive,
-  'sold-2': broadwayLn,
-  'sold-3': sunnyhillWay,
-  'sold-4': oakAvenue,
+  //
+  // The Sold tab's five rows used to reuse row-1..row-5's addresses (as the
+  // same properties, later sold) and borrowed their photos on that basis.
+  // They're now distinct addresses (see `SOLD_ROWS`), so reusing a For-sale
+  // row's photo would just create a new instance of the exact bug this file
+  // exists to avoid — two different addresses, one photo. All five sold rows
+  // fall back to the placeholder until they have photos of their own.
 }
 
 /** The listing's photo, or undefined when we have no imagery for that row. */
