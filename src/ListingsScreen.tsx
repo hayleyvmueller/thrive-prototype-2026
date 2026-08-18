@@ -357,8 +357,14 @@ function forceDown(trend: Trend): Trend {
  * design, precisely so an *un-promoted* row's table total can't drift from
  * its own chart. A promoted row needs the opposite guarantee — a total that
  * visibly moves — so it's computed here instead.
+ *
+ * Exported so src/insightsAdapter.ts's `toInsightsListing` can feed the
+ * Insights tab's tiles and chart total the same lifted numbers, rather than
+ * the raw seed — otherwise a session-promoted, fast-forwarded row shows a
+ * climbing total on the table but the original, flat number on its own
+ * detail page.
  */
-function effectiveMetrics(row: ListingRow): { searchAppearances: number; trend: Trend; views: number; viewsTrend: Trend } {
+export function effectiveMetrics(row: ListingRow): { searchAppearances: number; trend: Trend; views: number; viewsTrend: Trend } {
   const startIso = promotedStartIsoFor(row.id)
   const promotedKind = effectivePromotion(row).kind
   // Seed-promoted rows (row-5/row-8/row-9) have no `startIso` either — they

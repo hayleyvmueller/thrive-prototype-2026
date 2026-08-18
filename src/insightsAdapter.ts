@@ -5,7 +5,7 @@
 // `searchAppearances` / `views` / `trend` fields rather than two copies that
 // could drift.
 
-import type { ListingRow } from './ListingsScreen'
+import { effectiveMetrics, type ListingRow } from './ListingsScreen'
 import type { InsightsListing, InsightsPromotionStatus } from './insightsSeries'
 import { promotedStartIsoFor } from './promotionStore'
 
@@ -54,15 +54,16 @@ const signed = (t: { percent: number; direction: 'up' | 'down' }): number =>
  */
 export function toInsightsListing(row: ListingRow): InsightsListing {
   const sessionStartIso = promotedStartIsoFor(row.id)
+  const metrics = effectiveMetrics(row)
   return {
     id: row.id,
     promotionStatus: sessionStartIso
       ? { kind: 'promoted', startIso: sessionStartIso }
       : promotionStatusFor(row),
-    searchAppearances: row.searchAppearances,
-    searchAppearancesTrend: signed(row.trend),
-    views: row.views,
-    viewsTrend: signed(row.viewsTrend),
+    searchAppearances: metrics.searchAppearances,
+    searchAppearancesTrend: signed(metrics.trend),
+    views: metrics.views,
+    viewsTrend: signed(metrics.viewsTrend),
   }
 }
 
