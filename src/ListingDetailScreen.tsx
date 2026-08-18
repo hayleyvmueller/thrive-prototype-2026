@@ -30,9 +30,16 @@ import { promotedStartIsoFor, usePromotionStore } from './promotionStore'
 import { ListingPerformance } from './ListingPerformance'
 import { EmailEngagement } from './InsightsEmailEngagement'
 
-/** `SoldRow` (src/ListingsScreen.tsx) is the only one of the two with `soldDate`. */
+/**
+ * `SoldRow` (src/ListingsScreen.tsx) is the only one of the two with
+ * `dateStatus` — `soldDate` used to be that discriminator, but it was removed
+ * from `SoldRow` when sold/list dates became computed live via
+ * `formatRealDate`/`liveDaysAgo` instead of a stored string, which silently
+ * made this always return false (every sold listing rendered as a blank page,
+ * since `toInsightsListing` then ran on a row missing `trend`/`views`/etc.).
+ */
 function isSoldRow(listing: ListingRow | SoldRow): listing is SoldRow {
-  return 'soldDate' in listing
+  return 'dateStatus' in listing
 }
 
 // ─── Listing detail — Figma node 6420:55208 ───────────────────────────────────
