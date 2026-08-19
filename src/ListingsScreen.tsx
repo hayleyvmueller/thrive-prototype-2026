@@ -290,11 +290,17 @@ export function effectivePromotion(row: ListingRow): PromotionStatus {
     return { kind: 'promoted', daysAgo: liveDaysAgo(row.promotion.daysAgo) }
   }
   // Off-market listings have no completeness score to threshold against.
-  if (row.promotion.kind !== 'actionNeeded' || !row.showsCompleteness) {
+  if (!row.showsCompleteness) return row.promotion
+  // The threshold decides `actionNeeded` vs `promote` in *both* directions — a
+  // row seeded either way is re-derived from its completeness, so a listing
+  // below the bar can never offer a Promote link (and one at or above it can
+  // never be stuck on "Action needed"). This is also what gates the bulk
+  // Promote listings pool, which filters on `kind === 'promote'`.
+  if (row.promotion.kind !== 'actionNeeded' && row.promotion.kind !== 'promote') {
     return row.promotion
   }
   return getCompleteness(row.id).percent < ACTION_NEEDED_BELOW
-    ? row.promotion
+    ? { kind: 'actionNeeded' }
     : { kind: 'promote' }
 }
 
@@ -696,6 +702,10 @@ function PromotionStatusCell({ row, onPromote }: { row: ListingRow; onPromote: (
               event.preventDefault()
               onPromote(row)
             }}
+            // Same Spotlight lightning bolt the "Promote listings" button and the
+            // Insights callout use, so the promote affordance reads the same
+            // everywhere it appears.
+            startIcon={<IconZap size={2} />}
             className={css({ textStyle: 'bodySm', fontWeight: 'medium' })}
           >
             Promote

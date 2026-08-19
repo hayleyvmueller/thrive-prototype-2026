@@ -26,7 +26,9 @@ import { belowCompletenessBar } from './ListingsScreen'
 import { getPropertyImage } from './propertyImages'
 import { toInsightsListing, toInsightsListingFromSold } from './insightsAdapter'
 import { formatShortDate, getClockOffsetDays } from './insightsSeries'
-import { promotedStartIsoFor, usePromotionStore } from './promotionStore'
+import { promotedStartIsoFor, promoteRow, usePromotionStore } from './promotionStore'
+import { useSinglePromote } from './useSinglePromote'
+import { PromotionToast } from './PromotionToast'
 import { ListingPerformance } from './ListingPerformance'
 import { EmailEngagement } from './InsightsEmailEngagement'
 
@@ -643,11 +645,14 @@ function ListingHeader({
   detail,
   isPromoted,
   headingRef,
+  onPromote,
 }: {
   listing: ListingRow | SoldRow
   detail: ListingDetail
   isPromoted: boolean
   headingRef?: React.Ref<HTMLHeadingElement>
+  /** Runs the same confirm-modal flow the table's `Promote` link does. */
+  onPromote: () => void
 }) {
   const statusTag = MLS_STATUS_TAG[detail.mlsStatus]
   // Independent of `isPromoted`: a sold, previously-promoted listing shows
@@ -723,6 +728,7 @@ function ListingHeader({
                   styleType="Primary"
                   size="lg"
                   startIcon={<IconZap size={3} />}
+                  onClick={onPromote}
                   className={css({ flexShrink: '0', whiteSpace: 'nowrap' })}
                 >
                   Promote listing
@@ -959,6 +965,20 @@ export default function ListingDetailScreen({
       : insightsListingRaw
   const [tab, setTab] = useState('insights')
   const headingRef = useRef<HTMLHeadingElement>(null)
+  // The detail page's "Promote listing" button runs the exact same flow as the
+  // table's `Promote` link — confirm modal, spend the promotion, success toast —
+  // so a promotion launched from either place lands in one store and both
+  // surfaces update together.
+  const [toastOpen, setToastOpen] = useState(false)
+  const singlePromote = useSinglePromote(row => {
+    promoteRow(row.id)
+    setToastOpen(true)
+  })
+  // Sold rows never reach a promote control (see `showPromoteCta`), so this is
+  // only ever called with the for-sale row this narrows to.
+  const requestPromote = () => {
+    if (!sold) singlePromote.requestPromote(listing as ListingRow)
+  }
 
   // Opening a listing from a scrolled-down table would otherwise drop the user
   // partway down this page with focus on a link that no longer exists.
@@ -989,6 +1009,7 @@ export default function ListingDetailScreen({
           detail={detail}
           isPromoted={isPromoted}
           headingRef={headingRef}
+          onPromote={requestPromote}
         />
 
         <Tabs value={tab} onValueChange={setTab}>
@@ -998,7 +1019,7 @@ export default function ListingDetailScreen({
           </Tabs.List>
           <Tabs.Content value="insights" className={css({ mt: '600' })}>
             <div className={vstack({ alignItems: 'stretch', gap: '500' })}>
-              <ListingPerformance listing={insightsListing} onPromote={() => {}} />
+              <ListingPerformance listing={insightsListing} onPromote={requestPromote} />
               {/* Promoted listings only — the card decides that for itself
                   (returns null with no active campaign) rather than being
                   gated here, so the rule lives next to the data it depends on. */}
@@ -1010,6 +1031,8 @@ export default function ListingDetailScreen({
           </Tabs.Content>
         </Tabs>
       </div>
+      {singlePromote.modal}
+      <PromotionToast show={toastOpen} onClose={() => setToastOpen(false)} />
     </div>
   )
 }
